@@ -5,47 +5,153 @@ Converts Interactive Brokers (IBKR) Flex Query & Activity Statement CSVs and SBI
 ## Features
 
 - **Zero hardcoded ticker/country tables**:
-  - Uses `IssuerCountryCode` directly from IBKR reports (e.g., `MELI` -> `UY`, `ASML` -> `NL`).
-  - Enriches company legal name, business address, and ZIP code via the **SEC EDGAR API** (`company_tickers.json` + `submissions/CIK*.json`), with local disk caching and rate limiting.
-  - Resolves ISO-2 country codes to country names and ISD dialing codes via the **REST Countries API**, with local disk caching.
-  - Extracts broker name, address, ZIP code, and country from the IBKR Activity Statement.
-- **Schedule FA Table A3**: Groups lots into continuous holding sessions per symbol (splitting when a position drops to 0 and is later re-entered).
+  - Uses `IssuerCountryCode` directly from IBKR reports (e.g., `MELI` → `UY`, `ASML` → `NL`).
+  - Enriches company legal name, business address, and ZIP code via the **SEC EDGAR API** (`company_tickers.json` + `submissions/CIK*.json`), cached in a single local JSON file (`.cache/ibkr_tax_report/sec_entities.json`).
+  - Maps ISO-2 country codes to official **Indian ITR Country Codes & Names** (`src/ibkr_tax_report/data/itr_country_codes.json`, e.g., `2-UNITED STATES OF AMERICA`, `31-NETHERLANDS`, `598-URUGUAY`).
+  - Defaults broker details to Interactive Brokers LLC if `prior_year_activity_csv` is omitted (e.g., for accounts opened in the current calendar year).
+- **Schedule FA Table A2 & A3**:
+  - Starts with the exact 12 official ITR columns (rounded to nearest integer INR using `ROUND_HALF_UP`) followed by audit columns.
+  - Computes Daily Total Account NAV (Cash + Equities) for Table A2 and session-level holding periods with stock-split (`FS`/`RS`) adjustments for Table A3.
 - **Rule 115 / Rule 128 FX**: Uses exact/preceding SBI TTBR for Schedule FA and preceding-month-end SBI TTBR for Schedule CG, Schedule FSI, and Form 67.
 
-## Setup
+---
 
-```bash
-python -m venv .venv
-source .venv/bin/activate
-pip install -e ".[dev]"
-```
+## Step 1: Export the IBKR Flex Reports
 
-Copy `config.example.json` to `config.json` and update your PAN, account opening date, and file paths:
+Log in to the **IBKR Client Portal** → **Performance & Reports** → **Flex Queries**.
 
-```bash
+### 1. `FA - Historical Transactions`
+Click **+** to create a new **Activity Flex Query**:
+- **Query Name**: `FA - Historical Transactions`
+- **Sections**:
+  - **Cash Transactions** → Select all columns
+  - **Corporate Actions** → Choose **Detailed** → Select all columns
+  - **Trades** → Choose **Execution** & **Closed Lots** → Select all columns
+  - **Transfers** → Choose **Transfer** → Select all columns
+- **Delivery Configuration**:
+  - **Format**: `CSV`
+  - **Period**: `Year to Date` (for mid-year checks) or **Custom Date Range** `01-Jan-2026` to `31-Mar-2027` (for final FY 2026-27 filing)
+  - **Date Format**: `dd-MM-yyyy` (or `yyyy-MM-dd`)
+- Click **Save Changes**.
+
+### 2. `FA - Daily Valuations`
+Click **+** to create a new **Activity Flex Query**:
+- **Query Name**: `FA - Daily Valuations`
+- **Sections**:
+  - **Cash Report** → Select all columns
+  - **Open Positions** → Choose **Lot** → Select all columns
+  - **Prior Period Positions** → Select all columns
+- **Delivery Configuration**:
+  - **Format**: `CSV`
+  - **Period**: `Year to Date` (for mid-year checks) or **Last Calendar Year** / **Custom Date Range** `01-Jan-2026` to `31-Dec-2026` (for final CY 2026 Schedule FA)
+  - **Date Format**: `dd-MM-yyyy` (or `yyyy-MM-dd`)
+- Click **Save Changes**.
+
+### Which Date Range Does Each Report Need? (Example: CY 2026 / FY 2026-27 / AY 2027-28)
+- **`FA - Daily Valuations` → `01-Jan-2026` to `31-Dec-2026` (Calendar Year)**  
+  Schedule FA (Table A2 & A3) is strictly for the **Calendar Year**. `Open Positions (Lot)` and `EndingCash` are point-in-time snapshots as of `ToDate`, so `ToDate` must be `31-Dec-2026` (not `31-Mar-2027`).
+- **`FA - Historical Transactions` → `01-Jan-2026` to `31-Mar-2027` (15 months)**  
+  Schedule FA needs Jan–Dec 2026 transactions/dividends, while **Schedule CG, Schedule FSI, Schedule TR, and Form 67** follow the Indian Financial Year (`01-Apr-2026` to `31-Mar-2027`). Exporting `01-Jan-2026` to `31-Mar-2027` lets the script filter both windows accurately from one file.
+- **`prior_year_activity_csv` (Optional)**  
+  If your account was open in 2025, download the `31-Dec-2025` Activity Statement CSV to cross-verify `StartingCash`. If you opened your account in 2026, set `"prior_year_activity_csv": null` in your config JSON.
+
+---
+
+## Step 2: Add CSV Files to the Project
+
+Place your downloaded CSV files in the project root folder (or a subfolder such as `data/`):
+
+1. `Schedule_FA_-_Daily_Valuations.csv` (from `FA - Daily Valuations` Flex Query)
+2. `Schedule_FA_-_Historical_Transaction.csv` (from `FA - Historical Transactions` Flex Query)
+3. `SBI_REFERENCE_RATES_USD.csv` (SBI TT Buy reference rates with `DATE` and `TT BUY` columns)
+4. *(Optional)* `U18396040_20251231.csv` (prior-year Activity Statement CSV for `31-Dec-2025`)
+
+---
+
+## Step 3: Create & Rename Your Config JSON
+
+Copy `config.example.json` to `config.json` (or create a separate file per person/year, such as `config-<name>.json`):
+
+**macOS (zsh):**
+```zsh
 cp config.example.json config.json
+# or for a separate profile:
+cp config.example.json config-<name>.json
 ```
 
-> **Note:** SEC EDGAR requires a descriptive `User-Agent` header (`Name email@domain.com`). Set `api.sec_edgar_user_agent` in `config.json` or the `SEC_EDGAR_USER_AGENT` environment variable.
-
-## Usage
-
-```bash
-# Run with ./config.json (or defaults)
-ibkr-tax-report
-
-# Or via python -m
-python -m ibkr_tax_report --config config.json --output IBKR_India_Tax_Report.xlsx
-
-# Offline mode (uses cached API data or IBKR-only fallback)
-ibkr-tax-report --no-api
-
-# Refresh cached SEC EDGAR / country metadata
-ibkr-tax-report --refresh-cache
+**Windows (PowerShell):**
+```powershell
+Copy-Item config.example.json config.json
+# or for a separate profile:
+Copy-Item config.example.json config-<name>.json
 ```
+
+Edit `config.json` (or `config-<name>.json`) and update:
+- `calendar_year`: `2026`
+- `financial_year_start` / `financial_year_end`: `"2026-04-01"` / `"2027-03-31"`
+- `account_open_date`: your IBKR account opening date (`"YYYY-MM-DD"`)
+- `taxpayer_tin_or_pan`: your PAN
+- `files`: exact filenames/paths of your CSVs and desired `output_excel_xlsx`
+- `api.sec_edgar_user_agent`: your name/email (required by SEC EDGAR, e.g. `"MyTaxReport/1.0 (you@example.com)"`)
+
+---
+
+## Step 4: Set Up Python Virtual Environment & Run (`main.py`)
+
+### macOS (zsh)
+
+```zsh
+cd /path/to/ibkr-tax-reporting
+
+# 1. Create and activate venv (first time only)
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+
+# 2. Run using ./config.json
+.venv/bin/python main.py
+
+# 3. Run using a specific config file (e.g. config-<name>.json)
+.venv/bin/python main.py --config config-<name>.json
+```
+
+### Windows (PowerShell)
+
+```powershell
+cd C:\path\to\ibkr-tax-reporting
+
+# 1. Create and activate venv (first time only)
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+
+# 2. Run using .\config.json
+.\.venv\Scripts\python.exe main.py
+
+# 3. Run using a specific config file (e.g. config-<name>.json)
+.\.venv\Scripts\python.exe main.py --config config-<name>.json
+```
+
+*(If PowerShell blocks `Activate.ps1`, you can skip activating and run `.\.venv\Scripts\python.exe main.py` directly.)*
+
+### Optional CLI Flags
+
+- `--config <path>` — path to a custom config JSON (defaults to `./config.json` if present)
+- `--output <path>` — override output `.xlsx` file path
+- `--no-api` — run fully offline using `.cache/ibkr_tax_report/sec_entities.json` and IBKR data only
+- `--refresh-cache` — bypass local disk cache and re-fetch SEC EDGAR / country metadata
+- `-v` — enable verbose debug logging
+
+---
 
 ## Running Tests
 
-```bash
-pytest
+**macOS (zsh):**
+```zsh
+PYTHONPATH=src .venv/bin/pytest
+```
+
+**Windows (PowerShell):**
+```powershell
+$env:PYTHONPATH="src"; .\.venv\Scripts\python.exe -m pytest
 ```

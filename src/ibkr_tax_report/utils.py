@@ -25,11 +25,11 @@ def round_int(val: Decimal) -> int:
 
 
 def parse_ibkr_date(val: Any) -> Optional[dt.date]:
-    """Parse an IBKR date or datetime string (YYYY-MM-DD or YYYYMMDD) into a date."""
+    """Parse an IBKR date or datetime string (YYYY-MM-DD, YYYYMMDD, or DD-MM-YYYY)."""
     if not val or not str(val).strip():
         return None
     s = str(val).strip().split(";")[0].split(" ")[0]
-    for fmt in ("%Y-%m-%d", "%Y%m%d"):
+    for fmt in ("%Y-%m-%d", "%Y%m%d", "%d-%m-%Y"):
         try:
             return dt.datetime.strptime(s, fmt).date()
         except ValueError:
