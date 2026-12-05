@@ -1,0 +1,25 @@
+{
+  "calendar_year": 2026,
+  "financial_year_start": "2026-04-01",
+  "financial_year_end": "2027-03-31",
+  "account_open_date": "2025-04-01",
+  "taxpayer_tin_or_pan": "YOUR_PAN_HERE",
+  "effective_slab_tax_rate": 0.312,
+  "ltcg_tax_rate": 0.13,
+  "ltcg_holding_days": 730,
+  "files": {
+    "daily_valuations_csv": "Schedule_FA_-_Daily_Valuations.csv",
+    "historical_transactions_csv": "Schedule_FA_-_Historical_Transaction (1).csv",
+    "prior_year_activity_csv": "U18396040_20251231.csv",
+    "sbi_tt_rates_csv": "SBI_REFERENCE_RATES_USD.csv",
+    "output_excel_xlsx": "IBKR_India_Tax_Report.xlsx"
+  },
+  "api": {
+    "enabled": true,
+    "cache_dir": ".cache/ibkr_tax_report",
+    "sec_edgar_user_agent": "IBKRTaxReporter/1.0 (ibkr-tax-reporter@example.com)",
+    "timeout_seconds": 15
+  },
+  "dtaa_overrides": {},
+  "entity_overrides": {}
+}
