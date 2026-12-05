@@ -57,6 +57,32 @@ Click **+** to create a new **Activity Flex Query**:
 
 ---
 
+## Step 1B: Export Zerodha Reports (Optional)
+
+Log in to **Zerodha Console** → **Reports** → **Tax P&L** and **Dividends**:
+
+1. **Tax P&L Report** (`tax_pnl_csv`, `.xlsx` or `.csv`):
+   - Select Financial Year **2026-27** (`01-Apr-2026` to `31-Mar-2027`) and download as `.xlsx`.
+   - Covers `Equity - Short Term` (Section **111A**), `Equity - Long Term` (Section **112A**), `Mutual Funds`, and `Equity Dividends`.
+2. **Equity Dividends Report** (`dividend_csv`, optional `.xlsx` or `.csv`):
+   - Download for FY **2026-27** if you want to supply dividends separately (otherwise the `Equity Dividends` section inside the Tax P&L file is used).
+
+Add the `"zerodha"` block to your `config.json`:
+
+```json
+  "zerodha": {
+    "files": {
+      "tax_pnl_csv": "zerodha-taxpnl-2026.xlsx",
+      "dividend_csv": "zerodha-dividends-2026.xlsx",
+      "output_excel_xlsx": "Zerodha_India_Tax_Report_2026.xlsx"
+    }
+  }
+```
+
+Generated sheets include `Table_F_5_Periods` (5 Advance Tax windows), `CG_Summary_111A_112A`, `Schedule_CG_111A_STCG`, `Schedule_CG_112A_LTCG`, `Mutual_Funds_CG`, and `Dividends_Other_Sources`.
+
+---
+
 ## Step 2: Add CSV Files to the Project
 
 Place your downloaded IBKR CSV files in the project root folder (or a subfolder such as `data/`):

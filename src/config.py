@@ -10,6 +10,7 @@ from pathlib import Path
 from typing import Any, Dict, Optional
 
 from .brokers.ibkr.config import IbkrConfig, IbkrFilesConfig
+from .brokers.zerodha.config import ZerodhaConfig, ZerodhaFilesConfig
 from .utils import parse_ibkr_date
 
 
@@ -32,13 +33,12 @@ class TaxConfig:
     """Top-level configuration for tax calculation and reporting."""
 
     calendar_year: int = 2026
-    financial_year_start: dt.date = field(default_factory=lambda: dt.date(2026, 4, 1))
-    financial_year_end: dt.date = field(default_factory=lambda: dt.date(2027, 3, 31))
     taxpayer_tin_or_pan: str = "YOUR_PAN_HERE"
     effective_slab_tax_rate: float = 0.312
     ltcg_tax_rate: float = 0.13
     ltcg_holding_days: int = 730
     ibkr: IbkrConfig = field(default_factory=IbkrConfig)
+    zerodha: ZerodhaConfig = field(default_factory=ZerodhaConfig)
     api: ApiConfig = field(default_factory=ApiConfig)
     dtaa_overrides: Dict[str, Dict[str, str]] = field(default_factory=dict)
     entity_overrides: Dict[str, Dict[str, str]] = field(default_factory=dict)
@@ -50,6 +50,14 @@ class TaxConfig:
     @property
     def cy_end(self) -> dt.date:
         return dt.date(self.calendar_year, 12, 31)
+
+    @property
+    def financial_year_start(self) -> dt.date:
+        return dt.date(self.calendar_year, 4, 1)
+
+    @property
+    def financial_year_end(self) -> dt.date:
+        return dt.date(self.calendar_year + 1, 3, 31)
 
 
 def _merge_dataclass(dc_cls, data: Dict[str, Any]):
@@ -80,26 +88,24 @@ def load_config(config_path: Optional[str] = None) -> TaxConfig:
         account_open_date=str(ibkr_raw.get("account_open_date", raw.get("account_open_date", ""))),
         files=_merge_dataclass(IbkrFilesConfig, files_raw or {}),
     )
+    zerodha_raw = raw.get("zerodha") or {}
+    zerodha_cfg = ZerodhaConfig(
+        files=_merge_dataclass(ZerodhaFilesConfig, zerodha_raw.get("files") or {}),
+    )
     api_cfg = _merge_dataclass(ApiConfig, raw.get("api", {}))
 
     env_ua = os.environ.get("SEC_EDGAR_USER_AGENT")
     if env_ua:
         api_cfg.sec_edgar_user_agent = env_ua
 
-    fy_start = parse_ibkr_date(raw.get("financial_year_start", "2026-04-01"))
-    fy_end = parse_ibkr_date(raw.get("financial_year_end", "2027-03-31"))
-    if fy_start is None or fy_end is None:
-        raise ValueError("financial_year_start and financial_year_end must be valid dates")
-
     return TaxConfig(
         calendar_year=int(raw.get("calendar_year", 2026)),
-        financial_year_start=fy_start,
-        financial_year_end=fy_end,
         taxpayer_tin_or_pan=str(raw.get("taxpayer_tin_or_pan", "YOUR_PAN_HERE")),
         effective_slab_tax_rate=float(raw.get("effective_slab_tax_rate", 0.312)),
         ltcg_tax_rate=float(raw.get("ltcg_tax_rate", 0.13)),
         ltcg_holding_days=int(raw.get("ltcg_holding_days", 730)),
         ibkr=ibkr_cfg,
+        zerodha=zerodha_cfg,
         api=api_cfg,
         dtaa_overrides=raw.get("dtaa_overrides", {}),
         entity_overrides=raw.get("entity_overrides", {}),

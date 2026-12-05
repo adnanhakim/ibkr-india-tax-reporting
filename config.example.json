@@ -1,7 +1,5 @@
 {
   "calendar_year": 2026,
-  "financial_year_start": "2026-04-01",
-  "financial_year_end": "2027-03-31",
   "taxpayer_tin_or_pan": "YOUR_PASSPORT_OR_PAN_HERE",
   "effective_slab_tax_rate": 0.312,
   "ltcg_tax_rate": 0.13,
@@ -14,6 +12,13 @@
       "prior_year_activity_csv": "prior_year_activity.csv",
       "sbi_tt_rates_csv": "",
       "output_excel_xlsx": "IBKR_India_Tax_Report_2026.xlsx"
+    }
+  },
+  "zerodha": {
+    "files": {
+      "tax_pnl_csv": "zerodha_taxpnl.csv",
+      "dividend_csv": "zerodha_dividends.csv",
+      "output_excel_xlsx": "Zerodha_India_Tax_Report_2026.xlsx"
     }
   },
   "api": {
