@@ -2,7 +2,7 @@
 
 import datetime as dt
 
-from ibkr_tax_report.calculators.sessions import split_lots_into_holding_sessions
+from src.brokers.ibkr.calculators.sessions import split_lots_into_holding_sessions
 
 
 def test_split_lots_continuous_and_reentry():

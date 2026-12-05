@@ -1,4 +1,4 @@
-"""Configuration dataclasses and loader for IBKR India Tax Reporter."""
+"""Configuration dataclasses and loader for India Tax Reporter."""
 
 from __future__ import annotations
 
@@ -9,18 +9,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Dict, Optional
 
+from .brokers.ibkr.config import IbkrConfig, IbkrFilesConfig
 from .utils import parse_ibkr_date
-
-
-@dataclass
-class FilePathsConfig:
-    """Input CSV paths and output Excel workbook path."""
-
-    daily_valuations_csv: str = None
-    historical_transactions_csv: str = None
-    prior_year_activity_csv: Optional[str] = None
-    sbi_tt_rates_csv: Optional[str] = None
-    output_excel_xlsx: str = "IBKR_India_Tax_Report.xlsx"
 
 
 @dataclass
@@ -28,7 +18,7 @@ class ApiConfig:
     """External API enrichment and caching settings."""
 
     enabled: bool = True
-    cache_dir: str = ".cache/ibkr_tax_report"
+    cache_dir: str = ".cache/ibkr"
     sec_edgar_user_agent: str = "IBKRTaxReporter/1.0 (ibkr-tax-reporter@example.com)"
     sbi_tt_rates_url: str = (
         "https://raw.githubusercontent.com/sahilgupta/sbi-fx-ratekeeper/main/csv_files/SBI_REFERENCE_RATES_USD.csv"
@@ -44,12 +34,11 @@ class TaxConfig:
     calendar_year: int = 2026
     financial_year_start: dt.date = field(default_factory=lambda: dt.date(2026, 4, 1))
     financial_year_end: dt.date = field(default_factory=lambda: dt.date(2027, 3, 31))
-    account_open_date: str = ""
     taxpayer_tin_or_pan: str = "YOUR_PAN_HERE"
     effective_slab_tax_rate: float = 0.312
     ltcg_tax_rate: float = 0.13
     ltcg_holding_days: int = 730
-    files: FilePathsConfig = field(default_factory=FilePathsConfig)
+    ibkr: IbkrConfig = field(default_factory=IbkrConfig)
     api: ApiConfig = field(default_factory=ApiConfig)
     dtaa_overrides: Dict[str, Dict[str, str]] = field(default_factory=dict)
     entity_overrides: Dict[str, Dict[str, str]] = field(default_factory=dict)
@@ -70,7 +59,7 @@ def _merge_dataclass(dc_cls, data: Dict[str, Any]):
 
 
 def load_config(config_path: Optional[str] = None) -> TaxConfig:
-    """Load configuration from a JSON file if provided or if config.json exists in CWD."""
+    """Load configuration from a JSON file (supports nested `ibkr` key or legacy flat `files`)."""
     raw: Dict[str, Any] = {}
     resolved_path: Optional[Path] = None
 
@@ -85,7 +74,12 @@ def load_config(config_path: Optional[str] = None) -> TaxConfig:
         with resolved_path.open("r", encoding="utf-8") as f:
             raw = json.load(f)
 
-    files_cfg = _merge_dataclass(FilePathsConfig, raw.get("files", {}))
+    ibkr_raw = raw.get("ibkr") or {}
+    files_raw = ibkr_raw.get("files") if "files" in ibkr_raw else raw.get("files", {})
+    ibkr_cfg = IbkrConfig(
+        account_open_date=str(ibkr_raw.get("account_open_date", raw.get("account_open_date", ""))),
+        files=_merge_dataclass(IbkrFilesConfig, files_raw or {}),
+    )
     api_cfg = _merge_dataclass(ApiConfig, raw.get("api", {}))
 
     env_ua = os.environ.get("SEC_EDGAR_USER_AGENT")
@@ -101,12 +95,11 @@ def load_config(config_path: Optional[str] = None) -> TaxConfig:
         calendar_year=int(raw.get("calendar_year", 2026)),
         financial_year_start=fy_start,
         financial_year_end=fy_end,
-        account_open_date=str(raw.get("account_open_date", "")),
         taxpayer_tin_or_pan=str(raw.get("taxpayer_tin_or_pan", "YOUR_PAN_HERE")),
         effective_slab_tax_rate=float(raw.get("effective_slab_tax_rate", 0.312)),
         ltcg_tax_rate=float(raw.get("ltcg_tax_rate", 0.13)),
         ltcg_holding_days=int(raw.get("ltcg_holding_days", 730)),
-        files=files_cfg,
+        ibkr=ibkr_cfg,
         api=api_cfg,
         dtaa_overrides=raw.get("dtaa_overrides", {}),
         entity_overrides=raw.get("entity_overrides", {}),

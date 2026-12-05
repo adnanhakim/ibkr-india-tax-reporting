@@ -8,11 +8,12 @@ from collections import defaultdict
 from decimal import Decimal
 from typing import Dict, List, Optional, Set, Tuple
 
-from ..config import TaxConfig
-from ..enrichment.country import CountryResolver
-from ..fx import SbiTtbrLookup
-from ..models import ActivityInfo, EntityMetadata, FlexData
-from ..utils import parse_ibkr_date, round2, round_int, to_dec
+from ....config import TaxConfig
+from ....enrichment.country import CountryResolver
+from ....fx import SbiTtbrLookup
+from ....models import EntityMetadata
+from ....utils import parse_ibkr_date, round2, round_int, to_dec
+from ..models import ActivityInfo, FlexData
 from .sessions import split_lots_into_holding_sessions
 
 _SPLIT_RE = re.compile(r"SPLIT\s+(\d+(?:\.\d+)?)\s+FOR\s+(\d+(?:\.\d+)?)", re.IGNORECASE)
@@ -480,8 +481,8 @@ def build_fa_table_a2(
     """Build Schedule FA Table A2 (Foreign Custodial Account) using Total Account NAV."""
     c_info = country_resolver.resolve(activity_info.broker_country_code)
     country_label = f"{c_info.isd}-{c_info.name}" if c_info.isd else c_info.name
-    open_dt = parse_ibkr_date(config.account_open_date)
-    open_date_str = open_dt.strftime("%d/%m/%Y") if open_dt else config.account_open_date
+    open_dt = parse_ibkr_date(config.ibkr.account_open_date)
+    open_date_str = open_dt.strftime("%d/%m/%Y") if open_dt else config.ibkr.account_open_date
 
     div_int = round_int(tot_cy_div_inr)
     sale_int = round_int(tot_cy_sale_inr)

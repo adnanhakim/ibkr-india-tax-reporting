@@ -55,14 +55,14 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
 
     config = load_config(args.config)
     if args.output:
-        config.files.output_excel_xlsx = args.output
+        config.ibkr.files.output_excel_xlsx = args.output
     if args.no_api:
         config.api.enabled = False
     if args.refresh_cache:
         config.api.refresh_cache = True
 
     sheets = generate_tax_report(config)
-    print(f"Successfully generated: {config.files.output_excel_xlsx}")
+    print(f"Successfully generated: {config.ibkr.files.output_excel_xlsx}")
     for name, data in sheets:
         print(f"  - {name:<25}: {len(data)} rows")
     return 0

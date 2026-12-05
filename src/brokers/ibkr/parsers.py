@@ -11,7 +11,7 @@ from pathlib import Path
 from typing import Dict, List, Tuple
 
 from .models import ActivityInfo, FlexData
-from .utils import parse_ibkr_date, to_dec
+from ...utils import parse_ibkr_date, to_dec
 
 
 def parse_flex_sections(csv_path: str) -> List[Tuple[List[str], List[Dict[str, str]]]]:

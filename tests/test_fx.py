@@ -6,8 +6,8 @@ import os
 from decimal import Decimal
 from unittest.mock import patch
 
-from ibkr_tax_report.config import ApiConfig
-from ibkr_tax_report.fx import SbiTtbrLookup, resolve_sbi_tt_rates_csv
+from src.config import ApiConfig
+from src.fx import SbiTtbrLookup, resolve_sbi_tt_rates_csv
 
 
 class _FakeResp(io.BytesIO):

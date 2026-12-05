@@ -3,7 +3,7 @@
 import datetime as dt
 from decimal import Decimal
 
-from ibkr_tax_report.calculators.schedule_fa import (
+from src.brokers.ibkr.calculators.schedule_fa import (
     _adjusted_lot_qty_on_date,
     _extract_splits_by_symbol,
 )

@@ -1,4 +1,4 @@
-"""End-to-end tax report generation pipeline."""
+"""End-to-end IBKR tax report generation pipeline."""
 
 from __future__ import annotations
 
@@ -6,6 +6,12 @@ from decimal import Decimal
 from pathlib import Path
 from typing import Dict, List, Tuple
 
+from ...config import TaxConfig
+from ...enrichment import CountryResolver, SecEdgarClient
+from ...exporter import export_workbook
+from ...fx import SbiTtbrLookup, resolve_sbi_tt_rates_csv
+from ...models import EntityMetadata
+from ...utils import parse_ibkr_date, round2, to_dec
 from .calculators import (
     build_daily_cash_ledger,
     build_div_wht_audit,
@@ -15,13 +21,8 @@ from .calculators import (
     build_schedule_cg,
     enrich_closed_lots,
 )
-from .config import TaxConfig
-from .enrichment import CountryResolver, SecEdgarClient
-from .exporter import export_workbook
-from .fx import SbiTtbrLookup, resolve_sbi_tt_rates_csv
-from .models import EntityMetadata, FlexData
+from .models import FlexData
 from .parsers import load_flex_data, parse_activity_statement
-from .utils import parse_ibkr_date, round2, to_dec
 
 
 def _collect_entity_metadata(
@@ -51,16 +52,17 @@ def _collect_entity_metadata(
     }
 
 
-def generate_tax_report(config: TaxConfig) -> List[Tuple[str, List[dict]]]:
+def run_ibkr_pipeline(config: TaxConfig) -> List[Tuple[str, List[dict]]]:
     """Run the full IBKR-to-India-Tax-Schedules pipeline and export the Excel workbook."""
-    sbi_csv = resolve_sbi_tt_rates_csv(config.files.sbi_tt_rates_csv, config.api)
+    ibkr_files = config.ibkr.files
+    sbi_csv = resolve_sbi_tt_rates_csv(ibkr_files.sbi_tt_rates_csv, config.api)
     fx = SbiTtbrLookup(sbi_csv)
-    prior_csv = config.files.prior_year_activity_csv
+    prior_csv = ibkr_files.prior_year_activity_csv
     has_prior_activity = bool(prior_csv and Path(prior_csv).exists())
     act_info = parse_activity_statement(prior_csv or "")
     flex_data = load_flex_data(
-        config.files.daily_valuations_csv,
-        config.files.historical_transactions_csv,
+        ibkr_files.daily_valuations_csv,
+        ibkr_files.historical_transactions_csv,
         act_info,
     )
 
@@ -116,7 +118,7 @@ def generate_tax_report(config: TaxConfig) -> List[Tuple[str, List[dict]]]:
         div_wht_audit, schedule_cg, config, country_resolver
     )
 
-    account_open_dt = parse_ibkr_date(config.account_open_date)
+    account_open_dt = parse_ibkr_date(config.ibkr.account_open_date)
     opened_this_year = account_open_dt is not None and account_open_dt >= config.cy_start
 
     warnings: List[str] = []
@@ -142,8 +144,8 @@ def generate_tax_report(config: TaxConfig) -> List[Tuple[str, List[dict]]]:
         )
     if config.taxpayer_tin_or_pan == "YOUR_PAN_HERE":
         warnings.append("Update taxpayer_tin_or_pan in config.json before filing.")
-    if not config.account_open_date:
-        warnings.append("Update account_open_date in config.json before filing.")
+    if not config.ibkr.account_open_date:
+        warnings.append("Update ibkr.account_open_date in config.json before filing.")
 
     if has_prior_activity:
         starting_cash_notes = (
@@ -285,5 +287,5 @@ def generate_tax_report(config: TaxConfig) -> List[Tuple[str, List[dict]]]:
         ("Audit_Dividends_WHT", div_wht_audit),
     ]
 
-    export_workbook(sheets, config.files.output_excel_xlsx)
+    export_workbook(sheets, ibkr_files.output_excel_xlsx)
     return sheets

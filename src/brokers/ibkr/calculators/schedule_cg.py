@@ -6,10 +6,11 @@ from collections import defaultdict
 from decimal import Decimal
 from typing import Dict, List
 
-from ..config import TaxConfig
-from ..fx import SbiTtbrLookup
-from ..models import EntityMetadata, FlexData
-from ..utils import parse_ibkr_date, round2, round_int, to_dec
+from ....config import TaxConfig
+from ....fx import SbiTtbrLookup
+from ....models import EntityMetadata
+from ....utils import parse_ibkr_date, round2, round_int, to_dec
+from ..models import FlexData
 
 
 def enrich_closed_lots(flex_data: FlexData) -> List[dict]:

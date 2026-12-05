@@ -1,11 +1,11 @@
-"""Domain models for IBKR parsed data and enriched metadata."""
+"""IBKR-specific domain models."""
 
 from __future__ import annotations
 
 import datetime as dt
 from dataclasses import dataclass, field
 from decimal import Decimal
-from typing import Dict, List, Optional
+from typing import Dict, List
 
 
 @dataclass
@@ -13,7 +13,7 @@ class ActivityInfo:
     """Metadata extracted from the IBKR prior-year Activity Statement (with IBKR defaults)."""
 
     broker_name: str = "Interactive Brokers LLC"
-    broker_address: str = "One Pickwick Plaza, Greenwich, CT 06830"
+    broker_address: str = "Two Pickwick Plaza, Greenwich, CT 06830"
     broker_zip: str = "06830"
     broker_country_code: str = "US"
     account_id: str = ""
@@ -36,27 +36,3 @@ class FlexData:
     closed_lots: List[Dict[str, str]] = field(default_factory=list)
     corp_actions: List[Dict[str, str]] = field(default_factory=list)
     cash_txs: List[Dict[str, str]] = field(default_factory=list)
-
-
-@dataclass
-class EntityMetadata:
-    """Resolved entity details for Schedule FA Table A3."""
-
-    symbol: str
-    name: str
-    country_code: str
-    address: str
-    zip_code: str
-    source: str = "ibkr"
-
-
-@dataclass
-class CountryMetadata:
-    """Resolved country name, ISD code, and India DTAA defaults."""
-
-    code: str
-    name: str
-    isd: str
-    dtaa_div_article: str = "Article 10"
-    dtaa_cg_article: str = "Article 13"
-    section: str = "90"

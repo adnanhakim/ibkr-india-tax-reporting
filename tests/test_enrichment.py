@@ -4,8 +4,8 @@ import io
 import json
 from unittest.mock import patch
 
-from ibkr_tax_report.config import ApiConfig
-from ibkr_tax_report.enrichment import CountryResolver, SecEdgarClient
+from src.config import ApiConfig
+from src.enrichment import CountryResolver, SecEdgarClient
 
 
 class _FakeResp(io.BytesIO):

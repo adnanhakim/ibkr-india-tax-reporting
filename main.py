@@ -1,11 +1,11 @@
-"""Root launcher for running IBKR India Tax Reporter directly with `.venv/bin/python main.py`."""
+"""Root launcher for running India Tax Reporter directly with `.venv/bin/python main.py`."""
 
 import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent / "src"))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from ibkr_tax_report.cli import main
+from src.cli import main
 
 if __name__ == "__main__":
     raise SystemExit(main())
