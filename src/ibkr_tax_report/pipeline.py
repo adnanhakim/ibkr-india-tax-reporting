@@ -226,17 +226,46 @@ def generate_tax_report(config: TaxConfig) -> List[Tuple[str, List[dict]]]:
         },
         {
             "Metric": "Schedule FSI - Total Positive Foreign Income (INR)",
-            "Value": round2(sum((to_dec(r["Income_Outside_India_INR"]) for r in schedule_fsi), Decimal("0"))),
+            "Value": round2(
+                sum(
+                    (to_dec(r["Income from outside India (included in Part B-TI)"]) for r in schedule_fsi),
+                    Decimal("0"),
+                )
+            ),
             "Notes": "Dividends + positive Capital Gains",
         },
         {
             "Metric": "Schedule TR / Form 67 - Total Foreign Tax Paid (INR)",
-            "Value": round2(sum((to_dec(r["Total_Tax_Paid_Outside_India_INR"]) for r in schedule_tr), Decimal("0"))),
+            "Value": round2(
+                sum(
+                    (
+                        to_dec(
+                            r[
+                                "Total taxes paid outside India (total of (c) of Schedule FSI in respect of each country)"
+                            ]
+                        )
+                        for r in schedule_tr
+                    ),
+                    Decimal("0"),
+                )
+            ),
             "Notes": "Converted at Rule 128 TTBR",
         },
         {
             "Metric": "Schedule TR / Form 67 - Total Relief Claimed (INR)",
-            "Value": round2(sum((to_dec(r["Total_Tax_Relief_Claimed_INR"]) for r in schedule_tr), Decimal("0"))),
+            "Value": round2(
+                sum(
+                    (
+                        to_dec(
+                            r[
+                                "Total tax relief available (total of (e) of Schedule FSI in respect of each country)"
+                            ]
+                        )
+                        for r in schedule_tr
+                    ),
+                    Decimal("0"),
+                )
+            ),
             "Notes": "Lower of Foreign Tax Paid or Indian Tax Payable",
         },
     ]

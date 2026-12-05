@@ -86,16 +86,19 @@ def build_fsi_tr_form67(
 ) -> Tuple[List[dict], List[dict], List[dict]]:
     """Build Schedule FSI, Schedule TR, and Form 67 / Form 44 rows for the Financial Year."""
     fsi_buckets = defaultdict(
-        lambda: {"income_inr": Decimal("0"), "tax_paid_inr": Decimal("0"), "tax_rate": Decimal("0")}
+        lambda: {"income_inr": Decimal("0"), "tax_paid_inr": Decimal("0"), "indian_tax_inr": Decimal("0"), "tax_rate": Decimal("0")}
     )
 
+    div_rate = Decimal(str(config.effective_slab_tax_rate))
     for r in div_wht_audit:
         if r["In_FY_FSI"] != "YES":
             continue
-        key = (r["Country"], "Income from Other Sources (Dividends)")
-        fsi_buckets[key]["tax_rate"] = Decimal(str(config.effective_slab_tax_rate))
+        key = (r["Country"], "Income from Other Sources")
+        fsi_buckets[key]["tax_rate"] = div_rate
         if r["Type"] in ("Dividends", "Payment In Lieu Of Dividends"):
-            fsi_buckets[key]["income_inr"] += to_dec(r["Rule115_128_Amount_INR"])
+            amt = to_dec(r["Rule115_128_Amount_INR"])
+            fsi_buckets[key]["income_inr"] += amt
+            fsi_buckets[key]["indian_tax_inr"] += amt * div_rate
         elif r["Type"] == "Withholding Tax":
             fsi_buckets[key]["tax_paid_inr"] += abs(to_dec(r["Rule115_128_Amount_INR"]))
 
@@ -105,12 +108,13 @@ def build_fsi_tr_form67(
 
     for (c, gtype), net_val in cg_by_country_type.items():
         if net_val > 0:
-            head = f"Capital Gains ({gtype})"
+            key = (c, "Capital Gains")
             rate = Decimal(
                 str(config.ltcg_tax_rate if gtype == "LTCG" else config.effective_slab_tax_rate)
             )
-            fsi_buckets[(c, head)]["income_inr"] += net_val
-            fsi_buckets[(c, head)]["tax_rate"] = rate
+            fsi_buckets[key]["income_inr"] += net_val
+            fsi_buckets[key]["indian_tax_inr"] += net_val * rate
+            fsi_buckets[key]["tax_rate"] = rate
 
     schedule_fsi, form_67_rows = [], []
     tr_by_country = defaultdict(lambda: {"tax_paid": Decimal("0"), "relief": Decimal("0")})
@@ -119,21 +123,22 @@ def build_fsi_tr_form67(
         c_info = country_resolver.resolve(c)
         inc = vals["income_inr"]
         tax_paid = vals["tax_paid_inr"]
-        indian_tax = inc * vals["tax_rate"]
+        indian_tax = vals["indian_tax_inr"]
         relief = min(tax_paid, indian_tax)
-        article = c_info.dtaa_div_article if "Dividend" in head else c_info.dtaa_cg_article
+        article = c_info.dtaa_div_article if "Other Sources" in head else c_info.dtaa_cg_article
 
         schedule_fsi.append(
             {
-                "Country_Code_ISD": c_info.isd,
+                "Sl. No.": len(schedule_fsi) + 1,
+                "Country Code": c_info.isd,
+                "Taxpayer Identification Number": config.taxpayer_tin_or_pan,
+                "Head of Income": head,
+                "Income from outside India (included in Part B-TI)": round_int(inc),
+                "Tax paid outside India": round_int(tax_paid),
+                "Tax payable on such income under normal provisions in India": round_int(indian_tax),
+                "Tax relief available in India (e) = (c) or (d) whichever is lower": round_int(relief),
+                "Relevant article of DTAA if relief claimed u/s 90 or 90A": article if relief > 0 else "",
                 "Country_Name": c_info.name,
-                "TIN_or_PAN": config.taxpayer_tin_or_pan,
-                "Head_of_Income": head,
-                "Income_Outside_India_INR": round_int(inc),
-                "Tax_Paid_Outside_India_INR": round_int(tax_paid),
-                "Tax_Payable_in_India_INR": round_int(indian_tax),
-                "Tax_Relief_Available_INR": round_int(relief),
-                "Relevant_DTAA_Article": article,
             }
         )
 
@@ -157,14 +162,19 @@ def build_fsi_tr_form67(
     schedule_tr = []
     for c, vals in sorted(tr_by_country.items()):
         c_info = country_resolver.resolve(c)
+        country_label = f"{c_info.isd}-{c_info.name}" if c_info.isd else c_info.name
         schedule_tr.append(
             {
-                "Country_Code_ISD": c_info.isd,
-                "Country_Name": c_info.name,
-                "TIN_or_PAN": config.taxpayer_tin_or_pan,
-                "Total_Tax_Paid_Outside_India_INR": round_int(vals["tax_paid"]),
-                "Total_Tax_Relief_Claimed_INR": round_int(vals["relief"]),
-                "Section_of_IT_Act": f"Section {c_info.section}",
+                "Sl. No.": len(schedule_tr) + 1,
+                "Country Code": country_label,
+                "Taxpayer Identification Number": config.taxpayer_tin_or_pan,
+                "Total taxes paid outside India (total of (c) of Schedule FSI in respect of each country)": round_int(
+                    vals["tax_paid"]
+                ),
+                "Total tax relief available (total of (e) of Schedule FSI in respect of each country)": round_int(
+                    vals["relief"]
+                ),
+                "Tax Relief Claimed under section (specify 90, 90A or 91)": c_info.section,
             }
         )
 
