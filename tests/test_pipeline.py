@@ -12,9 +12,9 @@ def test_end_to_end_offline_pipeline(tmp_path):
 
     cfg = TaxConfig(
         files=FilePathsConfig(
-            daily_valuations_csv=str(repo_root / "Schedule_FA_-_Daily_Valuations.csv"),
-            historical_transactions_csv=str(repo_root / "Schedule_FA_-_Historical_Transaction (1).csv"),
-            prior_year_activity_csv=str(repo_root / "U18396040_20251231.csv"),
+            daily_valuations_csv=str(repo_root / "FA_-_Daily_Valuations.csv"),
+            historical_transactions_csv=str(repo_root / "FA_-_Historical_Transactions.csv"),
+            prior_year_activity_csv=str(repo_root / "prior_year_activity.csv"),
             sbi_tt_rates_csv=str(repo_root / "SBI_REFERENCE_RATES_USD.csv"),
             output_excel_xlsx=str(out_xlsx),
         ),
@@ -42,8 +42,8 @@ def test_optional_prior_year_activity_opened_this_year(tmp_path):
         calendar_year=2026,
         account_open_date="2026-02-01",
         files=FilePathsConfig(
-            daily_valuations_csv=str(repo_root / "Schedule_FA_-_Daily_Valuations.csv"),
-            historical_transactions_csv=str(repo_root / "Schedule_FA_-_Historical_Transaction (1).csv"),
+            daily_valuations_csv=str(repo_root / "FA_-_Daily_Valuations.csv"),
+            historical_transactions_csv=str(repo_root / "FA_-_Historical_Transactions.csv"),
             prior_year_activity_csv=None,
             sbi_tt_rates_csv=str(repo_root / "SBI_REFERENCE_RATES_USD.csv"),
             output_excel_xlsx=str(out_xlsx),
@@ -66,8 +66,8 @@ def test_optional_prior_year_activity_existing_account_warns(tmp_path):
         calendar_year=2026,
         account_open_date="2025-04-01",
         files=FilePathsConfig(
-            daily_valuations_csv=str(repo_root / "Schedule_FA_-_Daily_Valuations.csv"),
-            historical_transactions_csv=str(repo_root / "Schedule_FA_-_Historical_Transaction (1).csv"),
+            daily_valuations_csv=str(repo_root / "FA_-_Daily_Valuations.csv"),
+            historical_transactions_csv=str(repo_root / "FA_-_Historical_Transactions.csv"),
             prior_year_activity_csv=None,
             sbi_tt_rates_csv=str(repo_root / "SBI_REFERENCE_RATES_USD.csv"),
             output_excel_xlsx=str(out_xlsx),

@@ -61,9 +61,9 @@ Click **+** to create a new **Activity Flex Query**:
 
 Place your downloaded IBKR CSV files in the project root folder (or a subfolder such as `data/`):
 
-1. `Schedule_FA_-_Daily_Valuations.csv` (from `FA - Daily Valuations` Flex Query)
-2. `Schedule_FA_-_Historical_Transaction.csv` (from `FA - Historical Transactions` Flex Query)
-3. *(Optional)* `U18396040_20251231.csv` (prior-year Activity Statement CSV for `31-Dec-2025`)
+1. `FA_-_Daily_Valuations.csv` (from `FA - Daily Valuations` Flex Query)
+2. `FA_-_Historical_Transactions.csv` (from `FA - Historical Transactions` Flex Query)
+3. *(Optional)* `prior_year_activity.csv` (prior-year Activity Statement CSV for `31-Dec-2025`)
 
 ### SBI TT Buy Reference Rates (`SBI_REFERENCE_RATES_USD.csv`)
 You do **not** need to download this manually—by default the script automatically downloads and caches `SBI_REFERENCE_RATES_USD.csv` from [sahilgupta/sbi-fx-ratekeeper](https://github.com/sahilgupta/sbi-fx-ratekeeper/blob/main/csv_files/SBI_REFERENCE_RATES_USD.csv) into `.cache/ibkr_tax_report/SBI_REFERENCE_RATES_USD.csv`.
