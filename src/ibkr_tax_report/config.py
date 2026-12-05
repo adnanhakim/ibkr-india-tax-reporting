@@ -19,7 +19,7 @@ class FilePathsConfig:
     daily_valuations_csv: str = None
     historical_transactions_csv: str = None
     prior_year_activity_csv: Optional[str] = None
-    sbi_tt_rates_csv: str = None
+    sbi_tt_rates_csv: Optional[str] = None
     output_excel_xlsx: str = "IBKR_India_Tax_Report.xlsx"
 
 
@@ -30,6 +30,9 @@ class ApiConfig:
     enabled: bool = True
     cache_dir: str = ".cache/ibkr_tax_report"
     sec_edgar_user_agent: str = "IBKRTaxReporter/1.0 (ibkr-tax-reporter@example.com)"
+    sbi_tt_rates_url: str = (
+        "https://raw.githubusercontent.com/sahilgupta/sbi-fx-ratekeeper/main/csv_files/SBI_REFERENCE_RATES_USD.csv"
+    )
     timeout_seconds: int = 15
     refresh_cache: bool = False
 

@@ -8,16 +8,17 @@
   "ltcg_tax_rate": 0.13,
   "ltcg_holding_days": 730,
   "files": {
-    "daily_valuations_csv": "Schedule_FA_-_Daily_Valuations.csv",
-    "historical_transactions_csv": "Schedule_FA_-_Historical_Transaction (1).csv",
+    "daily_valuations_csv": "FA_-_Daily_Valuations.csv",
+    "historical_transactions_csv": "FA_-_Historical_Transactions.csv",
     "prior_year_activity_csv": "prior_year_activity.csv",
-    "sbi_tt_rates_csv": "SBI_REFERENCE_RATES_USD.csv",
+    "sbi_tt_rates_csv": "",
     "output_excel_xlsx": "IBKR_India_Tax_Report_2026.xlsx"
   },
   "api": {
     "enabled": true,
     "cache_dir": ".cache/ibkr_tax_report",
     "sec_edgar_user_agent": "IBKRTaxReporter/1.0 (ibkr-tax-reporter@example.com)",
+    "sbi_tt_rates_url": "https://raw.githubusercontent.com/sahilgupta/sbi-fx-ratekeeper/main/csv_files/SBI_REFERENCE_RATES_USD.csv",
     "timeout_seconds": 15
   },
   "dtaa_overrides": {},

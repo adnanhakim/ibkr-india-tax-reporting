@@ -18,7 +18,7 @@ from .calculators import (
 from .config import TaxConfig
 from .enrichment import CountryResolver, SecEdgarClient
 from .exporter import export_workbook
-from .fx import SbiTtbrLookup
+from .fx import SbiTtbrLookup, resolve_sbi_tt_rates_csv
 from .models import EntityMetadata, FlexData
 from .parsers import load_flex_data, parse_activity_statement
 from .utils import parse_ibkr_date, round2, to_dec
@@ -53,7 +53,8 @@ def _collect_entity_metadata(
 
 def generate_tax_report(config: TaxConfig) -> List[Tuple[str, List[dict]]]:
     """Run the full IBKR-to-India-Tax-Schedules pipeline and export the Excel workbook."""
-    fx = SbiTtbrLookup(config.files.sbi_tt_rates_csv)
+    sbi_csv = resolve_sbi_tt_rates_csv(config.files.sbi_tt_rates_csv, config.api)
+    fx = SbiTtbrLookup(sbi_csv)
     prior_csv = config.files.prior_year_activity_csv
     has_prior_activity = bool(prior_csv and Path(prior_csv).exists())
     act_info = parse_activity_statement(prior_csv or "")

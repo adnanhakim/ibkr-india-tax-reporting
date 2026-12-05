@@ -3,10 +3,66 @@
 from __future__ import annotations
 
 import datetime as dt
+import logging
+import time
+import urllib.error
+import urllib.request
 from decimal import Decimal
-from typing import Dict, List, Tuple
+from pathlib import Path
+from typing import Dict, List, Optional, Tuple
 
 import pandas as pd
+
+from .config import ApiConfig
+
+logger = logging.getLogger(__name__)
+
+
+def resolve_sbi_tt_rates_csv(
+    configured_path: Optional[str],
+    api_config: ApiConfig,
+) -> str:
+    """Return local SBI TT rates CSV path, or download & cache it from api_config.sbi_tt_rates_url."""
+    if configured_path and Path(configured_path).exists():
+        return configured_path
+
+    default_local = Path("SBI_REFERENCE_RATES_USD.csv")
+    if not configured_path and default_local.exists() and not api_config.refresh_cache:
+        return str(default_local)
+
+    cache_path = Path(api_config.cache_dir) / "SBI_REFERENCE_RATES_USD.csv"
+    cache_fresh = (
+        not api_config.refresh_cache
+        and cache_path.exists()
+        and (time.time() - cache_path.stat().st_mtime) <= 86400
+    )
+    if cache_fresh or (not api_config.enabled and cache_path.exists()):
+        return str(cache_path)
+
+    if api_config.enabled and api_config.sbi_tt_rates_url:
+        req = urllib.request.Request(
+            api_config.sbi_tt_rates_url,
+            headers={"User-Agent": "IBKRTaxReporter/1.0"},
+        )
+        try:
+            with urllib.request.urlopen(req, timeout=api_config.timeout_seconds) as resp:
+                content = resp.read()
+                cache_path.parent.mkdir(parents=True, exist_ok=True)
+                cache_path.write_bytes(content)
+                logger.info("Downloaded SBI TT rates to %s", cache_path)
+                return str(cache_path)
+        except (urllib.error.URLError, urllib.error.HTTPError, TimeoutError, OSError) as exc:
+            logger.warning("Failed to download SBI TT rates from %s: %s", api_config.sbi_tt_rates_url, exc)
+
+    if cache_path.exists():
+        return str(cache_path)
+    if default_local.exists():
+        return str(default_local)
+
+    raise FileNotFoundError(
+        "SBI TT rates CSV not found locally and could not be downloaded. "
+        "Provide files.sbi_tt_rates_csv in config.json or run with network access."
+    )
 
 
 class SbiTtbrLookup:
